@@ -12,6 +12,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -391,46 +393,64 @@ private fun MusifyApp() {
 
 @Composable
 private fun SplashScreen() {
-    val transition = rememberInfiniteTransition(label = "logo")
-    val scale by transition.animateFloat(
-        initialValue = 0.92f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(900, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "scale"
+    var showName by remember { mutableStateOf(false) }
+    val mAlpha by animateFloatAsState(
+        targetValue = if (showName) 1f else 0.75f,
+        animationSpec = tween(900),
+        label = "logo_m"
     )
-    var reveal by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        delay(650)
-        reveal = true
+        delay(500)
+        showName = true
     }
 
     Box(
         Modifier.fillMaxSize().background(Color.Black),
         contentAlignment = Alignment.Center
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.scale(scale)
-        ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "M",
-                color = Color.White,
+                color = Color.White.copy(alpha = mAlpha),
                 fontSize = 76.sp,
                 fontWeight = FontWeight.Black
             )
-            AnimatedVisibility(visible = reveal) {
+            AnimatedVisibility(
+                visible = showName,
+                enter = fadeIn(tween(1000)) +
+                    slideInHorizontally(
+                        initialOffsetX = { it / 2 },
+                        animationSpec = tween(1000, easing = FastOutSlowInEasing)
+                    )
+            ) {
                 Text(
                     "usify",
                     color = Color.White,
-                    fontSize = 48.sp,
+                    fontSize = 54.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun AlbumPlaceholder(
+    size: androidx.compose.ui.unit.Dp,
+    iconSize: androidx.compose.ui.unit.Dp
+) {
+    Box(
+        Modifier.size(size)
+            .background(Color.Black, RoundedCornerShape(14.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            Icons.Default.Headphones,
+            contentDescription = "Musify",
+            tint = Color.White,
+            modifier = Modifier.size(iconSize)
+        )
     }
 }
 
@@ -569,19 +589,10 @@ private fun LibraryScreen(
                             .padding(13.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            Modifier.size(46.dp)
-                                .background(Color(0xFF292929), RoundedCornerShape(12.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                if (current?.id == track.id && playing)
-                                    Icons.Default.Equalizer
-                                else Icons.Default.MusicNote,
-                                null,
-                                tint = accent
-                            )
-                        }
+                        AlbumPlaceholder(
+                            size = 48.dp,
+                            iconSize = 27.dp
+                        )
 
                         Spacer(Modifier.width(13.dp))
 
@@ -620,7 +631,7 @@ private fun LibraryScreen(
                     .padding(horizontal = 14.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.MusicNote, null, tint = accent)
+                AlbumPlaceholder(size = 42.dp, iconSize = 24.dp)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -642,21 +653,6 @@ private fun LibraryScreen(
 
         Spacer(Modifier.height(8.dp))
 
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Default.Home, null, tint = accent, modifier = Modifier.size(26.dp))
-            Icon(Icons.Default.LibraryMusic, null, tint = Color.Gray, modifier = Modifier.size(25.dp))
-            Icon(Icons.Default.Search, null, tint = Color.Gray, modifier = Modifier.size(25.dp))
-            Icon(
-                Icons.Default.Settings,
-                null,
-                tint = Color.Gray,
-                modifier = Modifier.size(25.dp).clickable(onClick = onThemes)
-            )
-        }
     }
 }
 
@@ -716,11 +712,9 @@ private fun PlayerScreen(
                 accent = accent,
                 modifier = Modifier.fillMaxSize()
             )
-            Text(
-                "♫",
-                color = accent.copy(alpha = 0.16f),
-                fontSize = 150.sp,
-                fontWeight = FontWeight.Light
+            AlbumPlaceholder(
+                size = 230.dp,
+                iconSize = 105.dp
             )
         }
 
@@ -834,15 +828,6 @@ private fun PlayerScreen(
         }
 
         Spacer(Modifier.height(20.dp))
-
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            CircleAction(Icons.Default.Add, "Добавить", {})
-            CircleAction(Icons.Default.Download, "Скачать", {})
-            CircleAction(Icons.Default.Tune, "Темы", onThemes)
-        }
 
         Spacer(Modifier.weight(0.35f))
     }
