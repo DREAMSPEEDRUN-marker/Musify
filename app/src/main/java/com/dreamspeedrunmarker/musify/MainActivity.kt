@@ -2,6 +2,7 @@ package com.dreamspeedrunmarker.musify
 
 import android.Manifest
 import android.content.ContentUris
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -141,7 +142,7 @@ private fun MusifyApp() {
     }
     val accent = themeColors[themeIndex]
 
-    val player = remember { ExoPlayer.Builder(context).build() }
+    val player = remember { MusifyPlayer.get(context) }
 
     var tracks by remember { mutableStateOf(emptyList<Track>()) }
     var search by remember { mutableStateOf("") }
@@ -271,7 +272,6 @@ private fun MusifyApp() {
         player.addListener(listener)
         onDispose {
             player.removeListener(listener)
-            player.release()
         }
     }
 
@@ -361,6 +361,10 @@ private fun MusifyApp() {
                         onRefresh = { if (allowed) scanMusic() },
                         onPermission = { permissionLauncher.launch(permission) },
                         onTrackClick = { track ->
+                            ContextCompat.startForegroundService(
+                                context,
+                                Intent(context, MusifyPlaybackService::class.java)
+                            )
                             val index = tracks.indexOfFirst { it.id == track.id }
                             player.setMediaItems(
                                 tracks.map { MediaItem.fromUri(it.uri) },
