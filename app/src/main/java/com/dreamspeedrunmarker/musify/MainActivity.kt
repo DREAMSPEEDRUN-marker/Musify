@@ -1,6 +1,7 @@
 package com.dreamspeedrunmarker.musify
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.ContentUris
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -43,6 +44,9 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.sin
@@ -72,9 +76,28 @@ private val themeColors = listOf(
 )
 
 class MainActivity : ComponentActivity() {
+    private var controllerFuture: ListenableFuture<MediaController>? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val token = SessionToken(
+            this,
+            ComponentName(this, MusifyPlaybackService::class.java)
+        )
+        controllerFuture = MediaController.Builder(this, token).buildAsync()
+        controllerFuture?.addListener(
+            { runCatching { controllerFuture?.get() } },
+            ContextCompat.getMainExecutor(this)
+        )
+
         setContent { MusifyApp() }
+    }
+
+    override fun onDestroy() {
+        controllerFuture?.let { MediaController.releaseFuture(it) }
+        controllerFuture = null
+        super.onDestroy()
     }
 }
 
@@ -495,7 +518,7 @@ private fun LibraryScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                Modifier.size(44.dp).background(Color(0xCC252525), CircleShape),
+                Modifier.size(44.dp).background(Color(0x77252525), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Default.Headphones, null, tint = Color.White)
@@ -599,7 +622,7 @@ private fun LibraryScreen(
                 items(tracks, key = { it.id }) { track ->
                     Row(
                         Modifier.fillMaxWidth()
-                            .background(Color(0xCC171717), RoundedCornerShape(16.dp))
+                            .background(Color(0x66171717), RoundedCornerShape(16.dp))
                             .clickable { onTrackClick(track) }
                             .padding(13.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -641,7 +664,7 @@ private fun LibraryScreen(
         if (current != null) {
             Row(
                 Modifier.fillMaxWidth()
-                    .background(Color(0xEE202020), RoundedCornerShape(18.dp))
+                    .background(Color(0x88202020), RoundedCornerShape(18.dp))
                     .clickable(onClick = onMiniPlayer)
                     .padding(horizontal = 14.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -709,7 +732,7 @@ private fun PlayerScreen(
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
-                    .background(Color(0xCC292929), CircleShape)
+                    .background(Color(0x77292929), CircleShape)
                     .clickable(onClick = onBack)
                     .padding(horizontal = 22.dp, vertical = 13.dp)
             )
@@ -857,7 +880,7 @@ private fun CircleAction(
 ) {
     Box(
         Modifier.size(54.dp)
-            .background(Color(0xCC292929), CircleShape)
+            .background(Color(0x77292929), CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
