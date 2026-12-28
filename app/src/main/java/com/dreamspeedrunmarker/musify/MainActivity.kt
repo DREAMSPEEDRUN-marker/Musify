@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.delay
@@ -367,7 +368,17 @@ private fun MusifyApp() {
                             )
                             val index = tracks.indexOfFirst { it.id == track.id }
                             player.setMediaItems(
-                                tracks.map { MediaItem.fromUri(it.uri) },
+                                tracks.map { track ->
+                MediaItem.Builder()
+                    .setUri(track.uri)
+                    .setMediaMetadata(
+                        MediaMetadata.Builder()
+                            .setTitle(track.title)
+                            .setArtist(track.artist)
+                            .build()
+                    )
+                    .build()
+            },
                                 index,
                                 0L
                             )
